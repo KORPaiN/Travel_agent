@@ -1,0 +1,5 @@
+[functions.flight-watch]
+verify_jwt = true
+
+[functions.monitor-flights]
+verify_jwt = false

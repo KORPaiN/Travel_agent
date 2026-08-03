@@ -1,0 +1,15 @@
+-- Supabase Vault에 project_url과 CRON_SECRET을 만든 뒤 실제 값으로 실행하세요.
+select cron.schedule(
+  'travelagent-monitor-flights',
+  '*/15 * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/monitor-flights',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'travelagent_cron_secret')
+    ),
+    body := '{}'::jsonb
+  );
+  $$
+);
