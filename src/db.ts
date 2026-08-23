@@ -1,5 +1,6 @@
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Attachment, TravelItem, Trip, TripBundle } from './types'
+import { normalizeItem, normalizeTrip } from './trip-utils'
 
 interface TravelDB extends DBSchema {
   trips: { key: string; value: Trip; indexes: { 'by-start': string } }
@@ -12,15 +13,17 @@ let instance: Promise<IDBPDatabase<TravelDB>> | undefined
 
 export const database = () => {
   if (!instance) {
-    instance = openDB<TravelDB>(DB_NAME, 1, {
-      upgrade(db) {
-        const trips = db.createObjectStore('trips', { keyPath: 'id' })
-        trips.createIndex('by-start', 'startsOn')
-        const items = db.createObjectStore('items', { keyPath: 'id' })
-        items.createIndex('by-trip', 'tripId')
-        items.createIndex('by-start', 'startsAt')
-        const attachments = db.createObjectStore('attachments', { keyPath: 'id' })
-        attachments.createIndex('by-trip', 'tripId')
+    instance = openDB<TravelDB>(DB_NAME, 2, {
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          const trips = db.createObjectStore('trips', { keyPath: 'id' })
+          trips.createIndex('by-start', 'startsOn')
+          const items = db.createObjectStore('items', { keyPath: 'id' })
+          items.createIndex('by-trip', 'tripId')
+          items.createIndex('by-start', 'startsAt')
+          const attachments = db.createObjectStore('attachments', { keyPath: 'id' })
+          attachments.createIndex('by-trip', 'tripId')
+        }
       },
     })
   }
@@ -28,7 +31,7 @@ export const database = () => {
 }
 
 export async function listTrips() {
-  return (await (await database()).getAll('trips')).sort((a, b) => a.startsOn.localeCompare(b.startsOn))
+  return (await (await database()).getAll('trips')).map(normalizeTrip).sort((a, b) => a.startsOn.localeCompare(b.startsOn))
 }
 
 export async function getTripBundle(tripId: string): Promise<TripBundle | undefined> {
@@ -39,12 +42,16 @@ export async function getTripBundle(tripId: string): Promise<TripBundle | undefi
     db.getAllFromIndex('attachments', 'by-trip', tripId),
   ])
   if (!trip) return undefined
-  return { trip, items: items.sort((a, b) => a.startsAt.localeCompare(b.startsAt)), attachments }
+  return {
+    trip: normalizeTrip(trip),
+    items: items.map(normalizeItem).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    attachments: attachments.map((file) => ({ ...file, role: file.role ?? 'document' })),
+  }
 }
 
-export async function saveTrip(trip: Trip) { await (await database()).put('trips', trip) }
-export async function saveItem(item: TravelItem) { await (await database()).put('items', item) }
-export async function saveAttachment(attachment: Attachment) { await (await database()).put('attachments', attachment) }
+export async function saveTrip(trip: Trip) { await (await database()).put('trips', normalizeTrip(trip)) }
+export async function saveItem(item: TravelItem) { await (await database()).put('items', normalizeItem(item)) }
+export async function saveAttachment(attachment: Attachment) { await (await database()).put('attachments', { ...attachment, role: attachment.role ?? 'document' }) }
 export async function deleteItem(id: string) { await (await database()).delete('items', id) }
 
 export async function renameAttachment(tripId: string, id: string, name: string) {
@@ -87,9 +94,9 @@ export async function replaceBundle(bundle: TripBundle, previousTripId?: string)
     for (const item of await tx.objectStore('items').index('by-trip').getAll(previousTripId)) await tx.objectStore('items').delete(item.id)
     for (const file of await tx.objectStore('attachments').index('by-trip').getAll(previousTripId)) await tx.objectStore('attachments').delete(file.id)
   }
-  await tx.objectStore('trips').put(bundle.trip)
-  for (const item of bundle.items) await tx.objectStore('items').put(item)
-  for (const file of bundle.attachments) await tx.objectStore('attachments').put(file)
+  await tx.objectStore('trips').put(normalizeTrip(bundle.trip))
+  for (const item of bundle.items) await tx.objectStore('items').put(normalizeItem(item))
+  for (const file of bundle.attachments) await tx.objectStore('attachments').put({ ...file, role: file.role ?? 'document' })
   await tx.done
 }
 
@@ -99,6 +106,12 @@ export async function allBundles() {
 }
 
 export async function resetDatabaseForTests() {
+  if (instance) (await instance).close()
+  instance = undefined
+  await deleteDB(DB_NAME)
+}
+
+export async function clearDatabase() {
   if (instance) (await instance).close()
   instance = undefined
   await deleteDB(DB_NAME)

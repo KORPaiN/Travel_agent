@@ -44,4 +44,15 @@ describe('여행 공유', () => {
     const restored = await importBundle(new Blob([encrypted.buffer as ArrayBuffer]), '암호')
     expect(restored.items[0].carrierCode).toBeUndefined()
   })
+
+  it('선택하지 않은 배경 사진 참조를 공유본에서 제거한다', async () => {
+    const cover = new Blob(['cover'], { type: 'image/jpeg' })
+    const bundle: TripBundle = {
+      trip: { id: 't1', name: '도쿄', destination: '도쿄', startsOn: '2026-08-03', endsOn: '2026-08-04', cityByDate: { '2026-08-03': '도쿄' }, coverAttachmentId: 'cover', sourceTripId: 't1', revision: 1, readOnly: false, createdAt: '', updatedAt: '' },
+      items: [], attachments: [{ id: 'cover', tripId: 't1', name: 'cover.jpg', type: cover.type, size: cover.size, blob: cover, checksum: await sha256(cover), role: 'cover' }],
+    }
+    const restored = await importBundle(await exportBundle(bundle, '암호', []), '암호')
+    expect(restored.trip.coverAttachmentId).toBeUndefined()
+    expect(restored.attachments).toEqual([])
+  })
 })

@@ -1,6 +1,16 @@
 export type MapProvider = 'google' | 'kakao' | 'naver'
 export type TravelMode = 'transit' | 'drive'
 
+export function safeExternalUrl(value?: string) {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function directionsUrl(provider: MapProvider, mode: TravelMode, latitude: number, longitude: number, name: string) {
   const label = encodeURIComponent(name)
   if (provider === 'google') return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=${mode === 'drive' ? 'driving' : 'transit'}`

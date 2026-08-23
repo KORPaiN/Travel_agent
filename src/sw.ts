@@ -20,7 +20,7 @@ self.addEventListener('push', (event) => {
   let payload: { title?: string; body?: string; tag?: string; url?: string } = {}
   try { payload = event.data?.json() ?? {} } catch { payload = { body: event.data?.text() } }
   const url = payload.url || self.registration.scope
-  event.waitUntil(self.registration.showNotification(payload.title || '여행 에이전트', {
+  event.waitUntil(self.registration.showNotification(payload.title || '여행플래너', {
     body: payload.body || '항공편 정보가 변경되었습니다.',
     icon: `${self.registration.scope}icon.svg`, badge: `${self.registration.scope}icon.svg`,
     tag: payload.tag || 'flight-status', data: { url },

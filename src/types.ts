@@ -1,5 +1,11 @@
 export type ItemKind = 'flight' | 'hotel' | 'schedule'
 
+export const itemCategories = ['항공', '숙소', '식당', '카페', '명소', '이동', '쇼핑', '기타'] as const
+export type ItemCategory = typeof itemCategories[number]
+
+export const transportModes = ['도보', '지하철', '버스', '트램', '기차', '택시', '항공', '자전거'] as const
+export type TransportMode = typeof transportModes[number]
+
 export interface Attachment {
   id: string
   tripId: string
@@ -8,6 +14,7 @@ export interface Attachment {
   size: number
   blob: Blob
   checksum: string
+  role?: 'document' | 'cover'
 }
 
 export interface TravelItem {
@@ -25,7 +32,14 @@ export interface TravelItem {
   carrierCode?: string
   flightNumber?: string
   departureAirportCode?: string
+  arrivalAirportCode?: string
+  departureCity?: string
+  arrivalCity?: string
   operationalSuffix?: string
+  category?: ItemCategory
+  transport?: TransportMode
+  mapUrl?: string
+  alarm?: string
   attachmentIds: string[]
   createdAt: string
   updatedAt: string
@@ -85,6 +99,9 @@ export interface Trip {
   id: string
   name: string
   destination: string
+  subtitle?: string
+  cityByDate?: Record<string, string>
+  coverAttachmentId?: string
   startsOn: string
   endsOn: string
   sourceTripId: string

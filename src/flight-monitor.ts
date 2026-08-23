@@ -113,7 +113,7 @@ export async function enableFlightWatch(item: TravelItem, tripName: string, capt
     action: 'enable', captchaToken, tripId: item.tripId, itemId: item.id, tripName, title: item.title,
     startsAt: item.startsAt, startsAtUtc: new Date(item.startsAt).toISOString(), ...flight, subscription: subscription?.toJSON() ?? null,
   })
-  if (registration) await registration.showNotification('여행 에이전트 알림을 켰습니다', { body: `${item.title} 운항 정보가 바뀌면 알려드릴게요.`, icon: `${import.meta.env.BASE_URL}icon.svg`, tag: `flight-watch-${item.id}` })
+  if (registration) await registration.showNotification('여행플래너 알림을 켰습니다', { body: `${item.title} 운항 정보가 바뀌면 알려드릴게요.`, icon: `${import.meta.env.BASE_URL}icon.svg`, tag: `flight-watch-${item.id}` })
   return watch
 }
 
